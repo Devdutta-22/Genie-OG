@@ -1,304 +1,149 @@
-import { useState, useEffect } from 'react';
-import {
-  fetchUsers,
-  fetchGigs,
-  fetchNotifications,
-  markNotificationRead,
-  updateUserLocation,
-  fetchCurrentUser,
-  clearAuthToken
-} from './services/api.js';
-import { Navbar } from './components/Navbar.jsx';
-import { GigFeed } from './components/GigFeed.jsx';
-import { CampusMap } from './components/CampusMap.jsx';
-import { PostGigModal } from './components/PostGigModal.jsx';
-import { GigDetailModal } from './components/GigDetailModal.jsx';
-import { ActiveGigWorkspace } from './components/ActiveGigWorkspace.jsx';
-import { ProfileView } from './components/ProfileView.jsx';
-import { NotificationDrawer } from './components/NotificationDrawer.jsx';
-import { AuthScreen } from './components/AuthScreen.jsx';
+import React from 'react';
+import { AppProvider, useApp } from './context/AppContext.jsx';
+import { HeaderNav } from './components/HeaderNav.jsx';
+import { LiveTaskCard } from './components/LiveTaskCard.jsx';
+import { DropItHero } from './components/DropItHero.jsx';
+import { OpenTasksFeed } from './components/OpenTasksFeed.jsx';
+import { FloatingBottomNav } from './components/FloatingBottomNav.jsx';
+import { PostTaskModal } from './components/PostTaskModal.jsx';
+import { WalletView } from './components/WalletView.jsx';
+import { ExploreView } from './components/ExploreView.jsx';
+import { ActiveTasksWorkspace } from './components/ActiveTasksWorkspace.jsx';
+import { CheckCircle2, AlertCircle, Zap, RefreshCw } from 'lucide-react';
 
-export function App() {
-  const [allUsers, setAllUsers] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [isAuthChecking, setIsAuthChecking] = useState(true);
-  const [gigs, setGigs] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [activeTab, setActiveTab] = useState('feed');
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
 
-  // Modals and Drawers
-  const [isNewGigModalOpen, setIsNewGigModalOpen] = useState(false);
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
 
-  // Selected Gigs for views
-  const [selectedGig, setSelectedGig] = useState(null);
-  const [activeWorkspaceGig, setActiveWorkspaceGig] = useState(null);
-  const [prefillLocation, setPrefillLocation] = useState(undefined);
+  componentDidCatch(error, errorInfo) {
+    console.error('App Error caught by boundary:', error, errorInfo);
+  }
 
-  // Live Toast for new requests
-  const [liveToast, setLiveToast] = useState(null);
-
-  // Check existing auth token or session on load
-  useEffect(() => {
-    fetchCurrentUser()
-      .then((user) => {
-        if (user) {
-          setCurrentUser(user);
-        }
-      })
-      .catch((err) => {
-        console.error('Session verify error:', err);
-      })
-      .finally(() => {
-        setIsAuthChecking(false);
-        fetchUsers().then(setAllUsers).catch(console.error);
-      });
-  }, []);
-
-  const handleLogout = () => {
-    clearAuthToken();
-    setCurrentUser(null);
+  handleReset = () => {
+    localStorage.removeItem('uxpilot_genie_tasks');
+    window.location.reload();
   };
 
-  const handleAuthSuccess = (user) => {
-    setCurrentUser(user);
-    fetchUsers().then(setAllUsers).catch(console.error);
-  };
-
-  // Load Gigs when currentUser changes
-  const reloadGigs = () => {
-    fetchGigs({
-      userLat: currentUser?.latitude,
-      userLon: currentUser?.longitude
-    })
-      .then((data) => setGigs(data))
-      .catch(console.error);
-  };
-
-  useEffect(() => {
-    if (currentUser) {
-      reloadGigs();
-      fetchNotifications(currentUser.id)
-        .then((notifs) => setNotifications(notifs))
-        .catch(console.error);
-    }
-  }, [currentUser]);
-
-  // WebSocket Live Updates
-  useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const ws = new WebSocket(wsUrl);
-
-    ws.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (payload.type === 'GIG_CREATED') {
-          reloadGigs();
-          setLiveToast({
-            title: 'NEW CAMPUS REQUEST',
-            message: `${payload.data.title} (₹${payload.data.budget})`
-          });
-          setTimeout(() => setLiveToast(null), 4000);
-        } else if (payload.type === 'WAVE_ESCALATED') {
-          reloadGigs();
-          if (currentUser) {
-            fetchNotifications(currentUser.id).then(setNotifications);
-          }
-        } else if (
-          payload.type === 'GIG_ASSIGNED' ||
-          payload.type === 'GIG_STATUS_UPDATED' ||
-          payload.type === 'GIG_COMPLETED'
-        ) {
-          reloadGigs();
-        }
-      } catch (err) {
-        console.error('WS parse error:', err);
-      }
-    };
-
-    return () => {
-      ws.close();
-    };
-  }, [currentUser]);
-
-  const handleUpdateLocation = async (locationName, lat, lon) => {
-    if (!currentUser) return;
-    try {
-      await updateUserLocation(currentUser.id, locationName, lat, lon);
-      setCurrentUser({
-        ...currentUser,
-        location_name: locationName,
-        latitude: lat,
-        longitude: lon
-      });
-      reloadGigs();
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleSelectGig = (gig) => {
-    setSelectedGig(gig);
-    setIsDetailModalOpen(true);
-  };
-
-  const handleOpenWorkspace = (gig) => {
-    setActiveWorkspaceGig(gig);
-    setActiveTab('active');
-  };
-
-  const handleGigCreated = (newGig) => {
-    reloadGigs();
-    setSelectedGig(newGig);
-    setActiveTab('feed');
-  };
-
-  const handleAcceptedGig = (updatedGig) => {
-    reloadGigs();
-    setActiveWorkspaceGig(updatedGig);
-    setActiveTab('active');
-  };
-
-  const handleMarkNotificationRead = async (notifId) => {
-    try {
-      await markNotificationRead(notifId);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === notifId ? { ...n, status: 'READ' } : n))
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#f5f5f0] flex flex-col items-center justify-center p-6 text-center text-slate-800">
+          <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+            <AlertCircle className="w-6 h-6 stroke-[2.5]" />
+          </div>
+          <h2 className="text-lg font-black text-slate-900 mb-1">Something went wrong</h2>
+          <p className="text-xs text-slate-500 max-w-sm mb-4">
+            An unexpected error occurred while rendering the page. Click below to reload and reset data.
+          </p>
+          <button
+            type="button"
+            onClick={this.handleReset}
+            className="px-4 py-2 bg-slate-950 text-white rounded-full text-xs font-bold flex items-center gap-2 hover:bg-slate-800 cursor-pointer shadow-md"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Reload &amp; Reset App</span>
+          </button>
+        </div>
       );
-    } catch (e) {
-      console.error(e);
     }
-  };
-
-  const unreadNotificationsCount = notifications.filter((n) => n.status === 'UNREAD').length;
-
-  if (isAuthChecking) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100">
-        <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          Verifying Campus Session...
-        </p>
-      </div>
-    );
+    return this.props.children;
   }
+}
 
-  if (!currentUser) {
-    return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
-  }
+function MainAppShell() {
+  const { activeTab, toast } = useApp();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col selection:bg-blue-700 selection:text-white">
-      {/* Top Brutalist Navbar with PWA tabs */}
-      <Navbar
-        currentUser={currentUser}
-        allUsers={allUsers}
-        onSelectUser={(u) => {
-          setCurrentUser(u);
-          reloadGigs();
-        }}
-        onLogout={handleLogout}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        unreadCount={unreadNotificationsCount}
-        onOpenNotifications={() => setIsNotificationDrawerOpen(true)}
-        onOpenNewGigModal={() => {
-          setPrefillLocation(undefined);
-          setIsNewGigModalOpen(true);
-        }}
-      />
+    <div className="min-h-screen bg-[#f5f5f0] text-slate-900 flex flex-col font-sans selection:bg-[#d2fc38] selection:text-slate-950 pb-20">
+      {/* Central Mobile Container matching UX Pilot design */}
+      <div className="w-full max-w-md mx-auto px-4 py-2.5 flex-1 flex flex-col space-y-3.5">
+        {/* Top Header: Avatar + Hey Aanya + Wallet + Bell */}
+        <HeaderNav />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {activeTab === 'feed' && (
-          <GigFeed
-            gigs={gigs}
-            currentUser={currentUser}
-            onSelectGig={handleSelectGig}
-            onAcceptGig={(gig) => {
-              setSelectedGig(gig);
-              setIsDetailModalOpen(true);
-            }}
-            onOpenNewGig={(loc) => {
-              setPrefillLocation(loc);
-              setIsNewGigModalOpen(true);
-            }}
-            onLocationFilterChange={handleUpdateLocation}
-          />
+        {/* Tab Switcher: Default 'home' shows the exact reference UI */}
+        {activeTab === 'home' && (
+          <>
+            {/* Live Task Tracker Card (Indigo with Rohan + Stepper) */}
+            <LiveTaskCard />
+
+            {/* Lime Hero Banner Box (Need something done? Drop it. + 5 Action Buttons) */}
+            <DropItHero />
+
+            {/* Open Tasks Feed (EARN ON THE GO + Filters + 4 Task Cards) */}
+            <OpenTasksFeed />
+          </>
         )}
 
-        {activeTab === 'map' && (
-          <CampusMap
-            gigs={gigs.filter((g) => g.status === 'ACTIVE' || g.status === 'NOTIFIED')}
-            currentUser={currentUser}
-            onSelectGig={handleSelectGig}
-            onAcceptGig={(gig) => {
-              setSelectedGig(gig);
-              setIsDetailModalOpen(true);
-            }}
-            onUpdateLocation={handleUpdateLocation}
-          />
-        )}
-
-        {activeTab === 'active' && (
-          <ActiveGigWorkspace
-            currentUser={currentUser}
-            gig={activeWorkspaceGig}
-            allGigs={gigs}
-            onSelectGig={(g) => setActiveWorkspaceGig(g)}
-            onGigUpdated={() => reloadGigs()}
-          />
-        )}
-
-        {activeTab === 'profile' && (
-          <ProfileView currentUser={currentUser} />
-        )}
-      </main>
-
-      {/* Modals & Drawers */}
-      <PostGigModal
-        currentUser={currentUser}
-        isOpen={isNewGigModalOpen}
-        onClose={() => setIsNewGigModalOpen(false)}
-        onGigCreated={handleGigCreated}
-        initialLocation={prefillLocation}
-      />
-
-      <GigDetailModal
-        gig={selectedGig}
-        currentUser={currentUser}
-        isOpen={isDetailModalOpen}
-        onClose={() => setIsDetailModalOpen(false)}
-        onAccepted={handleAcceptedGig}
-        onOpenWorkspace={handleOpenWorkspace}
-      />
-
-      <NotificationDrawer
-        isOpen={isNotificationDrawerOpen}
-        onClose={() => setIsNotificationDrawerOpen(false)}
-        notifications={notifications}
-        onSelectNotificationGig={(gigId) => {
-          const found = gigs.find((g) => g.id === gigId);
-          if (found) handleSelectGig(found);
-        }}
-        onMarkRead={handleMarkNotificationRead}
-      />
-
-      {/* Minimal Brutalist Toast in Royal Blue */}
-      {liveToast && (
-        <div className="fixed bottom-16 md:bottom-5 right-5 z-50 bg-blue-900 text-white p-3.5 border-2 border-white shadow-[4px_4px_0px_#1e3a8a] flex items-center gap-3 animate-in fade-in">
-          <div className="w-6 h-6 bg-white text-blue-900 flex items-center justify-center font-black text-xs shrink-0">
-            !
+        {/* Active Tasks Workspace View */}
+        {activeTab === 'tasks' && (
+          <div className="space-y-4 pt-2">
+            <LiveTaskCard />
+            <ActiveTasksWorkspace />
           </div>
-          <div>
-            <h5 className="font-black text-xs uppercase tracking-wider">{liveToast.title}</h5>
-            <p className="text-[11px] text-blue-100 font-medium">{liveToast.message}</p>
+        )}
+
+        {/* Wallet View */}
+        {activeTab === 'wallet' && (
+          <div className="pt-2">
+            <WalletView />
           </div>
+        )}
+
+        {/* Explore Campus Places View */}
+        {activeTab === 'explore' && (
+          <div className="pt-1">
+            <ExploreView />
+          </div>
+        )}
+
+        {/* Chats placeholder view */}
+        {activeTab === 'chats' && (
+          <div className="bg-white rounded-3xl border-2 border-slate-900 p-8 text-center my-auto space-y-3">
+            <div className="w-12 h-12 rounded-full bg-[#d2fc38] text-slate-950 flex items-center justify-center mx-auto text-xl font-black">
+              💬
+            </div>
+            <h3 className="font-extrabold text-slate-900 text-base capitalize">
+              Campus Peer Chats
+            </h3>
+            <p className="text-xs text-slate-500 max-w-xs mx-auto">
+              Real-time peer chat with task helpers in Knowledge Park 3, Galgotias University &amp; Gaur Yamuna City.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Bottom Navigation Pill with Elevated Center '+' Button */}
+      <FloatingBottomNav />
+
+      {/* Post Task Modal */}
+      <PostTaskModal />
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900 text-white rounded-full shadow-2xl flex items-center gap-2 text-xs font-bold max-w-xs sm:max-w-md border border-neutral-700 animate-in fade-in slide-in-from-top-3 duration-200">
+          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#d2fc38] shrink-0" />}
+          {toast.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
+          {toast.type === 'info' && <Zap className="w-4 h-4 fill-[#d2fc38] stroke-[#d2fc38] shrink-0" />}
+          <span>{toast.message}</span>
         </div>
       )}
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <ErrorBoundary>
+      <AppProvider>
+        <MainAppShell />
+      </AppProvider>
+    </ErrorBoundary>
   );
 }
 

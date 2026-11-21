@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import http from 'node:http';
@@ -10,6 +11,7 @@ import { gigsRouter } from './routes/gigs.js';
 import { messagesRouter } from './routes/messages.js';
 import { ratingsRouter } from './routes/ratings.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { paymentRouter } from './routes/payment.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -28,11 +30,12 @@ app.use('/api/gigs', gigsRouter);
 app.use('/api/gigs', messagesRouter);
 app.use('/api/ratings', ratingsRouter);
 app.use('/api/notifications', notificationsRouter);
+app.use('/api/payment', paymentRouter);
 
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    platform: 'Gully Gigs - Hyper-Local Campus Micro-Gig Platform',
+    platform: 'Genie - Campus Micro-Tasks & Razorpay Escrow Network',
     timestamp: new Date().toISOString()
   });
 });
@@ -42,6 +45,7 @@ const server = http.createServer(app);
 initWebSocketServer(server);
 
 server.listen(PORT, () => {
-  console.log(`🚀 Gully Gigs Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Genie Server running on http://localhost:${PORT}`);
+  console.log(`💳 Razorpay Payment Escrow API mounted on /api/payment`);
   console.log(`📡 WebSocket server ready at ws://localhost:${PORT}/ws`);
 });
