@@ -1,0 +1,79 @@
+<svg width="640" height="440" viewBox="0 0 640 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Positivus Light Grey Canvas -->
+  <rect width="640" height="440" rx="28" fill="#F3F3F3" stroke="#191A23" stroke-width="2"/>
+
+  <!-- Subtle Campus Buildings in Background -->
+  <path d="M54 352V208L118 176L182 208V352H54Z" fill="#FFFFFF" stroke="#191A23" stroke-width="1.8"/>
+  <rect x="86" y="226" width="22" height="26" rx="4" fill="#DBEAFE" stroke="#191A23" stroke-width="1.4"/>
+  <rect x="126" y="226" width="22" height="26" rx="4" fill="#DBEAFE" stroke="#191A23" stroke-width="1.4"/>
+  <rect x="86" y="268" width="22" height="26" rx="4" fill="#F3F3F3" stroke="#191A23" stroke-width="1.4"/>
+  <rect x="126" y="268" width="22" height="26" rx="4" fill="#F3F3F3" stroke="#191A23" stroke-width="1.4"/>
+
+  <rect x="462" y="190" width="124" height="162" rx="14" fill="#FFFFFF" stroke="#191A23" stroke-width="1.8"/>
+  <rect x="484" y="216" width="32" height="26" rx="5" fill="#DBEAFE" stroke="#191A23" stroke-width="1.4"/>
+  <rect x="530" y="216" width="32" height="26" rx="5" fill="#DBEAFE" stroke="#191A23" stroke-width="1.4"/>
+  <rect x="484" y="256" width="78" height="14" rx="5" fill="#191A23"/>
+
+  <!-- Positivus Orbital Path & Sparkles -->
+  <path d="M148 134C220 82 416 82 492 134" stroke="#191A23" stroke-width="1.6" stroke-dasharray="6 6"/>
+  <path d="M98 92L104 110L122 116L104 122L98 140L92 122L74 116L92 110L98 92Z" fill="#191A23"/>
+  <path d="M542 112L547 127L562 132L547 137L542 152L537 137L522 132L537 127L542 112Z" fill="#2563EB" stroke="#191A23" stroke-width="1.8"/>
+
+  <!-- Ground Line -->
+  <rect x="40" y="352" width="560" height="5" rx="2.5" fill="#191A23"/>
+
+  <!-- STUDENT 1 (Left — Campus Runner delivering coffee & lab printouts) -->
+  <!-- Backpack -->
+  <rect x="176" y="206" width="30" height="58" rx="10" fill="#191A23"/>
+  <!-- Legs -->
+  <path d="M214 294L204 344" stroke="#191A23" stroke-width="15" stroke-linecap="round"/>
+  <path d="M238 294L252 344" stroke="#191A23" stroke-width="15" stroke-linecap="round"/>
+  <!-- Sneakers -->
+  <rect x="192" y="340" width="24" height="12" rx="6" fill="#2563EB" stroke="#191A23" stroke-width="1.8"/>
+  <rect x="242" y="340" width="24" height="12" rx="6" fill="#2563EB" stroke="#191A23" stroke-width="1.8"/>
+  <!-- Torso (Royal Blue Hoodie) -->
+  <path d="M196 288C196 226 206 202 228 202C250 202 260 226 260 288H196Z" fill="#2563EB" stroke="#191A23" stroke-width="2.2"/>
+  <!-- Head & Hair -->
+  <circle cx="228" cy="172" r="22" fill="#FDBA74" stroke="#191A23" stroke-width="2.2"/>
+  <path d="M207 166C210 148 228 143 245 152C251 156 252 164 249 170C236 164 218 164 207 166Z" fill="#191A23"/>
+  <circle cx="235" cy="172" r="2.2" fill="#191A23"/>
+  <!-- Extended Arm handing over Coffee + Printout -->
+  <path d="M254 226L294 240" stroke="#2563EB" stroke-width="14" stroke-linecap="round"/>
+  <path d="M254 226L294 240" stroke="#191A23" stroke-width="2" stroke-linecap="round"/>
+  <!-- Coffee Cup -->
+  <path d="M292 216H314L310 246H296L292 216Z" fill="#FFFFFF" stroke="#191A23" stroke-width="2"/>
+  <rect x="290" y="211" width="26" height="6" rx="3" fill="#191A23"/>
+  <rect x="294" y="226" width="18" height="9" rx="2" fill="#2563EB"/>
+  <!-- Printed Lab Record / Parcel -->
+  <rect x="272" y="246" width="42" height="28" rx="6" fill="#FFFFFF" stroke="#191A23" stroke-width="2"/>
+  <line x1="280" y1="256" x2="306" y2="256" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="280" y1="264" x2="298" y2="264" stroke="#191A23" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- STUDENT 2 (Right — Classmate receiving task & confirming OTP on phone) -->
+  <!-- Legs -->
+  <path d="M398 294L394 344" stroke="#191A23" stroke-width="15" stroke-linecap="round"/>
+  <path d="M422 294L428 344" stroke="#191A23" stroke-width="15" stroke-linecap="round"/>
+  <!-- Sneakers -->
+  <rect x="382" y="340" width="24" height="12" rx="6" fill="#FFFFFF" stroke="#191A23" stroke-width="1.8"/>
+  <rect x="418" y="340" width="24" height="12" rx="6" fill="#FFFFFF" stroke="#191A23" stroke-width="1.8"/>
+  <!-- Torso (Dark Charcoal Jacket) -->
+  <path d="M378 288C378 226 388 202 410 202C432 202 442 226 442 288H378Z" fill="#191A23" stroke="#191A23" stroke-width="2.2"/>
+  <!-- Head & Hair -->
+  <circle cx="410" cy="172" r="22" fill="#FED7AA" stroke="#191A23" stroke-width="2.2"/>
+  <path d="M388 168C390 148 412 142 429 154C435 160 436 172 432 180C420 166 400 166 388 168Z" fill="#191A23"/>
+  <circle cx="402" cy="172" r="2.2" fill="#191A23"/>
+  <!-- Arm holding Smartphone -->
+  <path d="M384 226L346 242" stroke="#191A23" stroke-width="13" stroke-linecap="round"/>
+  <rect x="326" y="218" width="26" height="42" rx="7" fill="#FFFFFF" stroke="#191A23" stroke-width="2.2"/>
+  <circle cx="339" cy="239" r="7" fill="#2563EB"/>
+  <path d="M335.5 239L338 241.5L343 236.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Floating Positivus Task Badge (Top Center) -->
+  <g>
+    <rect x="234" y="64" width="172" height="52" rx="14" fill="#FFFFFF" stroke="#191A23" stroke-width="2"/>
+    <circle cx="260" cy="90" r="14" fill="#2563EB" stroke="#191A23" stroke-width="1.6"/>
+    <path d="M254.5 90L258.5 94L266 86" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="284" y="80" width="96" height="8" rx="4" fill="#191A23"/>
+    <rect x="284" y="94" width="66" height="7" rx="3.5" fill="#2563EB"/>
+  </g>
+</svg>

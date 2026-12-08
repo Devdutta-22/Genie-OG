@@ -1,0 +1,110 @@
+export const INITIAL_TASKS = [
+  {
+    id: 't1',
+    category: 'Print',
+    title: 'Print 24-page lab record with colour cover',
+    pickup: 'Central Library Xerox',
+    dropoff: 'CSE Block Lab 2',
+    timeLimit: '45 mins',
+    amount: 60,
+    poster: 'Meera K.',
+    status: 'OPEN',
+    otp: '3412'
+  },
+  {
+    id: 't2',
+    category: 'Food',
+    title: '2 cold coffees + maggi from canteen',
+    pickup: 'Central Canteen',
+    dropoff: 'Hostel C, Room 214',
+    timeLimit: '30 mins',
+    amount: 40,
+    poster: 'Kabir S.',
+    status: 'OPEN',
+    otp: '7741'
+  },
+  {
+    id: 't3',
+    category: 'Borrow',
+    title: 'Need scientific calculator (fx-991) for exam',
+    pickup: 'Mechanical Block LH-4',
+    dropoff: 'Girls Hostel A',
+    timeLimit: '1 hour',
+    amount: 25,
+    poster: 'Sana R.',
+    status: 'OPEN',
+    otp: '9082'
+  },
+  {
+    id: 't4',
+    category: 'Deliver',
+    title: 'Pick up Amazon parcel from main gate security',
+    pickup: 'Main Gate Desk',
+    dropoff: 'Hostel Block A',
+    timeLimit: '2 hours',
+    amount: 50,
+    poster: 'Aarav P.',
+    status: 'OPEN',
+    otp: '5190'
+  },
+  {
+    id: 't5',
+    category: 'Print',
+    title: 'Spiral bind DBMS assignment (40 pages)',
+    pickup: 'Academic Block Xerox',
+    dropoff: 'Block C, Room 305',
+    timeLimit: '1 hour',
+    amount: 55,
+    poster: 'Rohan V.',
+    status: 'OPEN',
+    otp: '6238'
+  },
+  {
+    id: 't6',
+    category: 'Food',
+    title: 'Masala dosa + lemon soda from food court',
+    pickup: 'Campus Food Court',
+    dropoff: 'Boys Hostel 2',
+    timeLimit: '30 mins',
+    amount: 45,
+    poster: 'Ananya M.',
+    status: 'OPEN',
+    otp: '1847'
+  },
+  {
+    id: 't7',
+    category: 'Borrow',
+    title: 'Borrow USB-C laptop charger for 2 hours',
+    pickup: 'Reading Hall 1st Floor',
+    dropoff: 'Innovation Lab',
+    timeLimit: '2 hours',
+    amount: 35,
+    poster: 'Vikram D.',
+    status: 'OPEN',
+    otp: '4509'
+  },
+  {
+    id: 't8',
+    category: 'Deliver',
+    title: 'Collect Blinkit groceries from Gate 2',
+    pickup: 'Campus Gate 2',
+    dropoff: 'Hostel B, Room 112',
+    timeLimit: '45 mins',
+    amount: 65,
+    poster: 'Priya N.',
+    status: 'OPEN',
+    otp: '8314'
+  },
+  {
+    id: 't9',
+    category: 'Print',
+    title: 'Print & staple 3 sets of project synopsis',
+    pickup: 'Stationery Shop',
+    dropoff: 'Auditorium Lobby',
+    timeLimit: '30 mins',
+    amount: 50,
+    poster: 'Aman T.',
+    status: 'OPEN',
+    otp: '2961'
+  }
+];
