@@ -1506,6 +1506,102 @@ select:focus-visible,
   flex-shrink: 0;
 }
 
+/* ---------- Mobile UPI App Intent Popup ---------- */
+.upi-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 26, 35, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+  z-index: 110;
+}
+
+@media (min-width: 640px) {
+  .upi-modal-backdrop {
+    align-items: center;
+  }
+}
+
+.upi-modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-white);
+  border: 1.5px solid var(--color-dark);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-positivus);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.upi-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.upi-modal-head h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.upi-modal-note {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.upi-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.upi-app-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--color-dark);
+  background: var(--color-grey);
+  color: var(--color-dark);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--color-dark);
+}
+
+.upi-app-btn:hover {
+  transform: translateY(-1px);
+  background: var(--color-lime);
+}
+
+.upi-phonepe {
+  background: #5F259F;
+  color: #FFFFFF;
+}
+
+.upi-phonepe:hover {
+  background: #4C1D82;
+  color: #FFFFFF;
+}
+
+.upi-gpay {
+  background: var(--color-royal);
+  color: #FFFFFF;
+}
+
+.upi-gpay:hover {
+  background: #1D4ED8;
+  color: #FFFFFF;
+}
+
+.upi-paytm {
+  background: #00BAF2;
+  color: var(--color-dark);
+}
+
 .map-card-fullscreen {
   position: fixed !important;
   inset: 0 !important;

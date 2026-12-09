@@ -75,6 +75,24 @@ export async function launchRazorpayCheckout({
     theme: {
       color: '#2563EB'
     },
+    config: {
+      display: {
+        blocks: {
+          upi_first: {
+            name: 'Pay via UPI (PhonePe / GPay / Paytm)',
+            instruments: [
+              { method: 'upi', flows: ['intent', 'collect', 'qr'] },
+              { method: 'card' },
+              { method: 'netbanking' }
+            ]
+          }
+        },
+        sequence: ['block.upi_first'],
+        preferences: {
+          show_default_blocks: true
+        }
+      }
+    },
     handler: async function (response) {
       try {
         await fetch('/api/verify-payment', {

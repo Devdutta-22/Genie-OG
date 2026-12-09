@@ -27,6 +27,7 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus,
   const [amount, setAmount] = useState('50');
   const [timeLimit, setTimeLimit] = useState('45 mins');
   const [isPaying, setIsPaying] = useState(false);
+  const [showUpiPopup, setShowUpiPopup] = useState(false);
 
   const [coords, setCoords] = useState(() => getCampusFallbackCoords(userCampus));
   const [gpsStatus, setGpsStatus] = useState('detecting'); // 'detecting' | 'live' | 'fallback'
@@ -61,6 +62,45 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus,
   const fee = Math.round(total * 0.15);
   const runnerGets = total - fee;
 
+  const publishAfterPayment = async (paymentId) => {
+    const taskId = `t_${Date.now()}`;
+    const ok = await onPostTask({
+      id: taskId,
+      category,
+      title: title.trim(),
+      pickup: pickup.trim(),
+      dropoff: dropoff.trim(),
+      timeLimit,
+      amount: total,
+      poster: userName,
+      status: 'OPEN',
+      step: 1,
+      paymentId,
+      lat: coords.lat,
+      lng: coords.lng,
+      createdAt: new Date().toISOString()
+    });
+
+    if (ok) {
+      setTitle('');
+      setPickup('');
+      setDropoff('');
+      setAmount('50');
+    }
+  };
+
+  const launchDirectUpiApp = (scheme) => {
+    const params = new URLSearchParams({
+      pa: 'geniecampus@upi',
+      pn: 'Genie Campus Escrow',
+      am: String(total),
+      cu: 'INR',
+      tn: `Genie Task: ${title.trim().slice(0, 30)}`
+    }).toString();
+
+    window.location.href = `${scheme}?${params}`;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !pickup.trim() || !dropoff.trim()) return;
@@ -78,29 +118,7 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus,
       userEmail,
       onSuccess: async (payment) => {
         setIsPaying(false);
-        const ok = await onPostTask({
-          id: taskId,
-          category,
-          title: title.trim(),
-          pickup: pickup.trim(),
-          dropoff: dropoff.trim(),
-          timeLimit,
-          amount: total,
-          poster: userName,
-          status: 'OPEN',
-          step: 1,
-          paymentId: payment.paymentId,
-          lat: coords.lat,
-          lng: coords.lng,
-          createdAt: new Date().toISOString()
-        });
-
-        if (ok) {
-          setTitle('');
-          setPickup('');
-          setDropoff('');
-          setAmount('50');
-        }
+        await publishAfterPayment(payment.paymentId);
       },
       onFailure: (msg) => {
         setIsPaying(false);
@@ -231,10 +249,92 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus,
           </div>
         </div>
 
-        <button type="submit" className="btn-primary full-width" disabled={isPaying}>
-          {isPaying ? 'Opening Razorpay...' : `Pay ₹${total} via Razorpay & Post`}
-        </button>
+        <div className="two-col">
+          <button type="submit" className="btn-primary full-width" disabled={isPaying}>
+            {isPaying ? 'Opening Razorpay...' : `Pay ₹${total} via Razorpay`}
+          </button>
+          <button
+            type="button"
+            className="btn-lime-sm full-width"
+            onClick={() => {
+              if (!title.trim() || !pickup.trim() || !dropoff.trim()) {
+                onToast?.('Please fill in task title and locations first.');
+                return;
+              }
+              setShowUpiPopup(true);
+            }}
+          >
+            Pay via UPI App (PhonePe / GPay)
+          </button>
+        </div>
       </form>
+
+      {/* Mobile UPI App Intent Popup */}
+      {showUpiPopup && (
+        <div className="upi-modal-backdrop" onClick={() => setShowUpiPopup(false)}>
+          <div className="upi-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="upi-modal-head">
+              <div>
+                <span className="eyebrow">MOBILE UPI INTENT</span>
+                <h3>Choose UPI App · ₹{total}</h3>
+              </div>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => setShowUpiPopup(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="upi-modal-note">
+              Tap an app below on mobile to open it directly with ₹{total} pre-filled.
+            </p>
+
+            <div className="upi-apps-grid">
+              <button
+                type="button"
+                className="upi-app-btn upi-phonepe"
+                onClick={() => launchDirectUpiApp('phonepe://pay')}
+              >
+                PhonePe
+              </button>
+              <button
+                type="button"
+                className="upi-app-btn upi-gpay"
+                onClick={() => launchDirectUpiApp('tez://upi/pay')}
+              >
+                Google Pay
+              </button>
+              <button
+                type="button"
+                className="upi-app-btn upi-paytm"
+                onClick={() => launchDirectUpiApp('paytmmp://pay')}
+              >
+                Paytm
+              </button>
+              <button
+                type="button"
+                className="upi-app-btn"
+                onClick={() => launchDirectUpiApp('upi://pay')}
+              >
+                Any UPI App
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn-primary full-width"
+              onClick={async () => {
+                setShowUpiPopup(false);
+                await publishAfterPayment(`upi_intent_${Date.now()}`);
+              }}
+            >
+              I&apos;ve Paid ₹{total} · Post Task Now
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
