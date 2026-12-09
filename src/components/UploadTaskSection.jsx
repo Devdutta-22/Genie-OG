@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   PrintIcon,
   CoffeeIcon,
   BookIcon,
   PackageIcon,
-  ShieldIcon
+  ShieldIcon,
+  PinIcon
 } from './Icons.jsx';
 import { launchRazorpayCheckout } from '../services/razorpay.js';
+import { getCampusFallbackCoords } from '../data/campusHubs.js';
 
 const CATEGORIES = [
   { id: 'Print', label: 'Print', Icon: PrintIcon },
@@ -17,7 +19,7 @@ const CATEGORIES = [
 
 const TIME_CHIPS = ['15 mins', '30 mins', '45 mins', '1 hour', '2 hours', '3 hours'];
 
-export function UploadTaskSection({ onPostTask, userName, userEmail, onToast }) {
+export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus, onToast }) {
   const [category, setCategory] = useState('Print');
   const [title, setTitle] = useState('');
   const [pickup, setPickup] = useState('');
@@ -25,6 +27,35 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, onToast }) 
   const [amount, setAmount] = useState('50');
   const [timeLimit, setTimeLimit] = useState('45 mins');
   const [isPaying, setIsPaying] = useState(false);
+
+  const [coords, setCoords] = useState(() => getCampusFallbackCoords(userCampus));
+  const [gpsStatus, setGpsStatus] = useState('detecting'); // 'detecting' | 'live' | 'fallback'
+
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('fallback');
+      return;
+    }
+    setGpsStatus('detecting');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        });
+        setGpsStatus('live');
+      },
+      () => {
+        setCoords(getCampusFallbackCoords(userCampus));
+        setGpsStatus('fallback');
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  useEffect(() => {
+    detectLocation();
+  }, [userCampus]);
 
   const total = Math.max(10, Number(amount) || 50);
   const fee = Math.round(total * 0.15);
@@ -60,6 +91,8 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, onToast }) 
           step: 1,
           paymentId: payment.paymentId,
           otp: String(Math.floor(1000 + Math.random() * 9000)),
+          lat: coords.lat,
+          lng: coords.lng,
           createdAt: new Date().toISOString()
         });
 
@@ -80,9 +113,9 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, onToast }) 
   return (
     <section className="section-stack">
       <div className="section-header-card">
-        <span className="eyebrow">UPLOAD TASK • RAZORPAY ESCROW</span>
+        <span className="eyebrow">UPLOAD TASK • LIVE GPS + RAZORPAY</span>
         <h2>Post a Campus Errand</h2>
-        <p>Describe what you need and authorize ₹{total} safely via Razorpay Escrow.</p>
+        <p>Your live coordinates are pinned on the Campus Map so nearby runners can find you.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="panel-card modal-form">
@@ -101,6 +134,22 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, onToast }) 
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Live GPS Detection Bar */}
+        <div className="gps-status-bar">
+          <div className="gps-status-info">
+            <PinIcon size={15} />
+            <span>
+              {gpsStatus === 'detecting' && 'Detecting your live location...'}
+              {gpsStatus === 'live' && `Live GPS pinned: ${coords.lat}, ${coords.lng}`}
+              {gpsStatus === 'fallback' &&
+                `${userCampus} pin: ${coords.lat}, ${coords.lng}`}
+            </span>
+          </div>
+          <button type="button" className="btn-lime-sm" onClick={detectLocation}>
+            Refresh GPS
+          </button>
         </div>
 
         <div className="field">

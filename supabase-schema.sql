@@ -13,8 +13,14 @@ create table if not exists public.gigs (
   status text not null default 'OPEN',
   step integer not null default 1,
   otp text not null,
+  lat double precision,
+  lng double precision,
   created_at timestamptz not null default now()
 );
+
+-- If gigs table already existed, ensure lat/lng columns exist
+alter table public.gigs add column if not exists lat double precision;
+alter table public.gigs add column if not exists lng double precision;
 
 -- Enable Row Level Security with open campus demo policies
 grant usage on schema public to anon, authenticated;
@@ -65,6 +71,39 @@ create policy "Allow public insert gig_messages"
   with check (true);
 
 alter publication supabase_realtime add table public.gig_messages;
+
+-- Live User Locations table for tracking Acceptors / Runners near you on the map
+create table if not exists public.user_locations (
+  id text primary key,
+  name text not null,
+  campus text not null,
+  role text not null default 'acceptor',
+  lat double precision not null,
+  lng double precision not null,
+  updated_at timestamptz not null default now()
+);
+
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update on public.user_locations to anon, authenticated, service_role;
+
+alter table public.user_locations enable row level security;
+
+drop policy if exists "Allow public read user_locations" on public.user_locations;
+create policy "Allow public read user_locations"
+  on public.user_locations for select
+  using (true);
+
+drop policy if exists "Allow public insert user_locations" on public.user_locations;
+create policy "Allow public insert user_locations"
+  on public.user_locations for insert
+  with check (true);
+
+drop policy if exists "Allow public update user_locations" on public.user_locations;
+create policy "Allow public update user_locations"
+  on public.user_locations for update
+  using (true);
+
+alter publication supabase_realtime add table public.user_locations;
 
 -- Seed initial campus gigs
 insert into public.gigs (id, category, title, pickup, dropoff, time_limit, amount, poster, status, step, otp)

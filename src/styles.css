@@ -1428,7 +1428,114 @@ select:focus-visible,
   z-index: 20;
 }
 
-/* ---------- Campus Map ---------- */
+/* ---------- Campus Map & Live GPS ---------- */
+.gps-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-dark);
+  background: var(--color-white);
+}
+
+.gps-status-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.map-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.map-stat-pill {
+  background: var(--color-grey);
+  border: 1px solid var(--color-dark);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 3px 0 var(--color-dark);
+}
+
+.map-stat-pill span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.map-stat-pill strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+
+.map-stat-blue {
+  background: var(--color-royal);
+}
+
+.map-stat-blue span,
+.map-stat-blue strong {
+  color: var(--color-white);
+}
+
+.map-stat-lime {
+  background: var(--color-lime);
+}
+
+.map-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--color-grey);
+  border: 1px solid var(--color-dark);
+  border-radius: 12px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-dark);
+  display: inline-block;
+}
+
+.legend-blue {
+  background: var(--color-royal);
+}
+
+.legend-lime {
+  background: var(--color-lime);
+}
+
+.legend-dark {
+  background: var(--color-dark);
+}
+
 .map-card {
   width: 100%;
   height: 320px;

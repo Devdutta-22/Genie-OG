@@ -24,6 +24,8 @@ export function mapRowToGig(row) {
     status: row.status,
     step: row.step ?? 1,
     otp: row.otp,
+    lat: row.lat ?? null,
+    lng: row.lng ?? null,
     createdAt: row.created_at
   };
 }
@@ -42,6 +44,8 @@ export function mapGigToRow(gig) {
     runner: gig.runner || null,
     status: gig.status || 'OPEN',
     step: gig.step ?? 1,
-    otp: gig.otp
+    otp: gig.otp,
+    lat: gig.lat ?? null,
+    lng: gig.lng ?? null
   };
 }

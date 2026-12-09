@@ -11,6 +11,7 @@ import { UploadTaskSection } from './components/UploadTaskSection.jsx';
 import { ProfileEarningsSection } from './components/ProfileEarningsSection.jsx';
 import { CampusMapSection } from './components/CampusMapSection.jsx';
 import { ChatSection } from './components/ChatSection.jsx';
+import { getCampusFallbackCoords } from './data/campusHubs.js';
 import {
   GenieLogoVector,
   PrintIcon,
@@ -66,6 +67,8 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [otpInputs, setOtpInputs] = useState({});
   const [toast, setToast] = useState('');
+  const [myCoords, setMyCoords] = useState(null);
+  const [liveUsers, setLiveUsers] = useState([]);
 
   useEffect(() => {
     if (user) localStorage.setItem('genie_simple_user', JSON.stringify(user));
@@ -120,6 +123,93 @@ export default function App() {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Share & subscribe to live user locations (Acceptors near me)
+  const publishMyLocation = (coordsToSave) => {
+    if (!user || !coordsToSave) return;
+    const locId = user.rollNumber || user.email || user.name;
+    const row = {
+      id: locId,
+      name: user.name,
+      campus: user.campus,
+      role: 'acceptor',
+      lat: coordsToSave.lat,
+      lng: coordsToSave.lng,
+      updated_at: new Date().toISOString()
+    };
+
+    setLiveUsers((prev) => {
+      const others = prev.filter((u) => u.id !== locId);
+      return [...others, row];
+    });
+
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('user_locations').upsert([row]).then(() => {});
+    }
+  };
+
+  const refreshMyLocation = () => {
+    if (!user) return;
+    if (!navigator.geolocation) {
+      const fb = getCampusFallbackCoords(user.campus);
+      setMyCoords(fb);
+      publishMyLocation(fb);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const live = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        };
+        setMyCoords(live);
+        publishMyLocation(live);
+      },
+      () => {
+        const fb = getCampusFallbackCoords(user.campus);
+        setMyCoords(fb);
+        publishMyLocation(fb);
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    refreshMyLocation();
+
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+
+    const loadLocations = async () => {
+      const { data, error } = await supabase.from('user_locations').select('*');
+      if (!error && data && active) {
+        setLiveUsers(data);
+      }
+    };
+    loadLocations();
+
+    const locChannel = supabase
+      .channel('public:user_locations')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_locations' },
+        (payload) => {
+          const row = payload.new;
+          if (!row) return;
+          setLiveUsers((prev) => {
+            const others = prev.filter((u) => u.id !== row.id);
+            return [...others, row];
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(locChannel);
+    };
+  }, [user?.name, user?.campus]);
 
   useEffect(() => {
     localStorage.setItem('genie_simple_wallet', String(wallet));
@@ -627,7 +717,11 @@ export default function App() {
         {tab === 'map' && (
           <CampusMapSection
             userCampus={user.campus}
-            openTasksCount={openTasks.length}
+            currentUserName={user.name}
+            gigs={tasks}
+            liveUsers={liveUsers}
+            myCoords={myCoords}
+            onLocateMe={refreshMyLocation}
             onOpenGigs={() => setTab('gigs')}
           />
         )}
@@ -638,6 +732,7 @@ export default function App() {
             onPostTask={handlePostTask}
             userName={user.name}
             userEmail={user.email}
+            userCampus={user.campus}
             onToast={showToast}
           />
         )}

@@ -1,51 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { CAMPUS_HUBS } from '../data/campusHubs.js';
 import { PinIcon } from './Icons.jsx';
 
-const CAMPUS_HUBS = [
-  {
-    id: 'galgotias',
-    name: 'Galgotias University',
-    tag: 'Yamuna Expressway',
-    lat: 28.3664,
-    lon: 77.5404,
-    activeRunners: 62,
-    avgTime: '12-18 min',
-    spots: [
-      { name: 'Block C Study Desk', lat: 28.3682, lon: 77.5422, gig: 'Print lab record · ₹60' },
-      { name: 'Central Canteen', lat: 28.3646, lon: 77.5385, gig: '2 cold coffees + maggi · ₹40' },
-      { name: 'Main Gate Desk', lat: 28.3658, lon: 77.5362, gig: 'Amazon parcel pickup · ₹50' }
-    ]
-  },
-  {
-    id: 'kp3',
-    name: 'Knowledge Park 3',
-    tag: 'Greater Noida',
-    lat: 28.4635,
-    lon: 77.4950,
-    activeRunners: 84,
-    avgTime: '10-15 min',
-    spots: [
-      { name: 'Central Library Xerox', lat: 28.4654, lon: 77.4972, gig: 'Assignment printouts · ₹60' },
-      { name: 'Hostel B Quad', lat: 28.4615, lon: 77.4926, gig: 'Calculator borrow · ₹25' }
-    ]
-  },
-  {
-    id: 'parichowk',
-    name: 'Pari Chowk Campus',
-    tag: 'Metro & Hub Area',
-    lat: 28.4722,
-    lon: 77.5111,
-    activeRunners: 53,
-    avgTime: '12-18 min',
-    spots: [
-      { name: 'KCC Main Block', lat: 28.4741, lon: 77.5132, gig: 'Lab record print · ₹60' },
-      { name: 'Metro Gate 2', lat: 28.4702, lon: 77.5091, gig: 'Parcel pickup · ₹50' }
-    ]
-  }
-];
+function offsetForIndex(baseLat, baseLng, idx) {
+  const angle = (idx * 137.5 * Math.PI) / 180;
+  const radius = 0.0012 + (idx % 4) * 0.0005;
+  return {
+    lat: baseLat + Math.cos(angle) * radius,
+    lng: baseLng + Math.sin(angle) * radius
+  };
+}
 
-export function CampusMapSection({ userCampus, openTasksCount, onOpenGigs }) {
+export function CampusMapSection({
+  userCampus,
+  currentUserName,
+  gigs,
+  liveUsers,
+  myCoords,
+  onLocateMe,
+  onOpenGigs
+}) {
   const initialHub =
     CAMPUS_HUBS.find((h) => h.name === userCampus) || CAMPUS_HUBS[0];
   const [selectedHub, setSelectedHub] = useState(initialHub);
@@ -54,11 +29,19 @@ export function CampusMapSection({ userCampus, openTasksCount, onOpenGigs }) {
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
 
+  const mapGigs = gigs.filter((g) => g.status === 'OPEN' || g.status === 'ACTIVE');
+  const acceptorsNearMe = liveUsers.filter((u) => u.name !== currentUserName);
+  const totalUsersOnMap =
+    mapGigs.length + acceptorsNearMe.length + (myCoords ? 1 : 0);
+
   useEffect(() => {
     if (!mapBoxRef.current || mapRef.current) return;
 
+    const startLat = myCoords?.lat ?? selectedHub.lat;
+    const startLng = myCoords?.lng ?? selectedHub.lon;
+
     const map = L.map(mapBoxRef.current, {
-      center: [selectedHub.lat, selectedHub.lon],
+      center: [startLat, startLng],
       zoom: 15,
       zoomControl: true,
       attributionControl: false
@@ -83,63 +66,127 @@ export function CampusMapSection({ userCampus, openTasksCount, onOpenGigs }) {
     if (!map || !group) return;
 
     group.clearLayers();
-    map.flyTo([selectedHub.lat, selectedHub.lon], 15.5, {
+
+    // 1. Your Own Live Location Pin (Dark Charcoal)
+    if (myCoords?.lat && myCoords?.lng) {
+      const meIcon = L.divIcon({
+        className: 'genie-me-pin',
+        html: `<div style="display:flex;align-items:center;gap:5px;background:#191A23;color:#B9FF66;border:2px solid #B9FF66;border-radius:999px;padding:4px 10px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.35);">
+          <span style="width:7px;height:7px;border-radius:999px;background:#B9FF66;display:inline-block;"></span>
+          <span>YOU (${currentUserName})</span>
+        </div>`,
+        iconSize: [120, 28],
+        iconAnchor: [60, 14]
+      });
+
+      L.marker([myCoords.lat, myCoords.lng], { icon: meIcon })
+        .addTo(group)
+        .bindPopup(`<b>Your Live Location</b><br/>${myCoords.lat}, ${myCoords.lng}`);
+    }
+
+    // 2. Requester Student Pins (Royal Blue) for all Open / Active Gigs
+    mapGigs.forEach((gig, idx) => {
+      const pos =
+        gig.lat && gig.lng
+          ? { lat: gig.lat, lng: gig.lng }
+          : offsetForIndex(selectedHub.lat, selectedHub.lon, idx + 1);
+
+      const requesterIcon = L.divIcon({
+        className: 'genie-requester-pin',
+        html: `<div style="display:flex;align-items:center;gap:5px;background:#2563EB;color:#FFFFFF;border:1.5px solid #191A23;border-radius:10px;padding:4px 9px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 3px 0 #191A23;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          <span>${gig.poster} · ₹${gig.amount}</span>
+        </div>`,
+        iconSize: [130, 28],
+        iconAnchor: [65, 14]
+      });
+
+      L.marker([pos.lat, pos.lng], { icon: requesterIcon })
+        .addTo(group)
+        .bindPopup(
+          `<b>Requester: ${gig.poster}</b><br/>${gig.title}<br/>${gig.pickup} → ${gig.dropoff} (₹${gig.amount})`
+        );
+    });
+
+    // 3. Acceptors / Runners Near Me Pins (Lime Green)
+    acceptorsNearMe.forEach((runner) => {
+      const acceptorIcon = L.divIcon({
+        className: 'genie-acceptor-pin',
+        html: `<div style="display:flex;align-items:center;gap:5px;background:#B9FF66;color:#191A23;border:1.5px solid #191A23;border-radius:999px;padding:4px 9px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 3px 0 #191A23;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#191A23" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Runner: ${runner.name}</span>
+        </div>`,
+        iconSize: [120, 28],
+        iconAnchor: [60, 14]
+      });
+
+      L.marker([runner.lat, runner.lng], { icon: acceptorIcon })
+        .addTo(group)
+        .bindPopup(`<b>Acceptor Nearby: ${runner.name}</b><br/>${runner.campus}`);
+    });
+  }, [selectedHub, gigs, liveUsers, myCoords, currentUserName]);
+
+  const handleSelectHub = (hub) => {
+    setSelectedHub(hub);
+    mapRef.current?.flyTo([hub.lat, hub.lon], 15.2, {
       animate: true,
       duration: 0.9
     });
+  };
 
-    // Main Campus Hub Pin
-    const hubPin = L.divIcon({
-      className: 'genie-map-pin',
-      html: `<div style="background:#2563EB;color:#FFFFFF;border:1.5px solid #191A23;border-radius:10px;padding:5px 10px;font-weight:700;font-size:12px;white-space:nowrap;box-shadow:0 3px 0 #191A23;">${selectedHub.name}</div>`,
-      iconSize: [150, 30],
-      iconAnchor: [75, 15]
-    });
-
-    L.marker([selectedHub.lat, selectedHub.lon], { icon: hubPin })
-      .addTo(group)
-      .bindPopup(
-        `<b>${selectedHub.name}</b><br/>${selectedHub.activeRunners} runners active · ETA ${selectedHub.avgTime}`
-      )
-      .openPopup();
-
-    // Live Gig Spots around campus
-    selectedHub.spots.forEach((spot) => {
-      const spotPin = L.divIcon({
-        className: 'genie-spot-pin',
-        html: `<div style="background:#FFFFFF;color:#191A23;border:1.5px solid #191A23;border-radius:8px;padding:4px 8px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 2px 0 #191A23;">${spot.name}</div>`,
-        iconSize: [130, 26],
-        iconAnchor: [65, 13]
+  const handleFocusMe = () => {
+    onLocateMe?.();
+    if (myCoords?.lat && myCoords?.lng) {
+      mapRef.current?.flyTo([myCoords.lat, myCoords.lng], 16, {
+        animate: true,
+        duration: 0.9
       });
-
-      L.marker([spot.lat, spot.lon], { icon: spotPin })
-        .addTo(group)
-        .bindPopup(`<b>${spot.name}</b><br/>${spot.gig}`);
-    });
-  }, [selectedHub]);
+    }
+  };
 
   return (
     <section className="section-stack">
       <div className="section-header-card">
-        <span className="eyebrow">CAMPUS MAP</span>
-        <h2>Live Campus Hubs &amp; Gigs</h2>
+        <span className="eyebrow">LIVE CAMPUS RADAR</span>
+        <h2>Users &amp; Gigs on Map</h2>
         <p>
-          Explore active errand spots around {selectedHub.name} ({openTasksCount} open gigs).
+          See live requester pins and acceptors near {selectedHub.name}.
         </p>
       </div>
 
-      {/* Hub Switcher Chips */}
-      <div className="chip-scroll">
-        {CAMPUS_HUBS.map((hub) => (
-          <button
-            key={hub.id}
-            type="button"
-            className={`chip ${selectedHub.id === hub.id ? 'chip-active' : ''}`}
-            onClick={() => setSelectedHub(hub)}
-          >
-            {hub.name}
-          </button>
-        ))}
+      {/* Live Map User Counts */}
+      <div className="map-stats-bar">
+        <div className="map-stat-pill">
+          <span>Users on Map</span>
+          <strong>{totalUsersOnMap}</strong>
+        </div>
+        <div className="map-stat-pill map-stat-blue">
+          <span>Requesters</span>
+          <strong>{mapGigs.length}</strong>
+        </div>
+        <div className="map-stat-pill map-stat-lime">
+          <span>Acceptors Near Me</span>
+          <strong>{acceptorsNearMe.length}</strong>
+        </div>
+      </div>
+
+      {/* Hub Switcher + Locate Me */}
+      <div className="map-controls-row">
+        <div className="chip-scroll">
+          {CAMPUS_HUBS.map((hub) => (
+            <button
+              key={hub.id}
+              type="button"
+              className={`chip ${selectedHub.id === hub.id ? 'chip-active' : ''}`}
+              onClick={() => handleSelectHub(hub)}
+            >
+              {hub.name}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn-lime-sm" onClick={handleFocusMe}>
+          Locate Me
+        </button>
       </div>
 
       {/* Interactive Leaflet Map Card */}
@@ -147,20 +194,41 @@ export function CampusMapSection({ userCampus, openTasksCount, onOpenGigs }) {
         <div ref={mapBoxRef} className="leaflet-map-box" />
       </div>
 
-      {/* Nearby Spots List */}
+      {/* Legend */}
+      <div className="map-legend">
+        <span className="legend-item">
+          <span className="legend-dot legend-blue" />
+          <span>Requester Student (Gig)</span>
+        </span>
+        <span className="legend-item">
+          <span className="legend-dot legend-lime" />
+          <span>Acceptor / Runner Near Me</span>
+        </span>
+        <span className="legend-item">
+          <span className="legend-dot legend-dark" />
+          <span>Your Live Location</span>
+        </span>
+      </div>
+
+      {/* Pinned Gigs List */}
       <div className="task-grid">
-        {selectedHub.spots.map((spot) => (
-          <div key={spot.name} className="panel-card map-spot-card">
+        {mapGigs.slice(0, 4).map((gig) => (
+          <div key={gig.id} className="panel-card map-spot-card">
             <div className="task-top">
               <span className="category-badge">
                 <PinIcon size={13} />
-                <span>{spot.name}</span>
+                <span>{gig.poster}</span>
               </span>
-              <span className="poster-name">{selectedHub.avgTime}</span>
+              <span className="price-tag">₹{gig.amount}</span>
             </div>
-            <p className="task-title">{spot.gig}</p>
+            <p className="task-title">{gig.title}</p>
+            <div className="task-route">
+              <span>
+                {gig.pickup} → {gig.dropoff}
+              </span>
+            </div>
             <button type="button" className="btn-outline" onClick={onOpenGigs}>
-              View in Available Gigs
+              Open in Available Gigs
             </button>
           </div>
         ))}
