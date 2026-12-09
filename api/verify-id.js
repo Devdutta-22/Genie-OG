@@ -12,11 +12,22 @@ async function findActiveFlashModel(apiKey) {
     );
     if (!res.ok) return PREFERRED_MODELS[0];
     const data = await res.json();
-    const models = (data.models || []).filter((m) =>
-      (m.supportedGenerationMethods || []).includes('generateContent')
-    );
+    const models = (data.models || []).filter((m) => {
+      const methods = m.supportedGenerationMethods || [];
+      const name = m.name.toLowerCase();
+      return (
+        methods.includes('generateContent') &&
+        !name.includes('tts') &&
+        !name.includes('audio') &&
+        !name.includes('image') &&
+        !name.includes('embedding') &&
+        !name.includes('live')
+      );
+    });
 
     const flash =
+      models.find((m) => m.name.includes('gemini-3') && m.name.includes('flash')) ||
+      models.find((m) => m.name.includes('flash-lite')) ||
       models.find((m) => m.name.includes('flash') && !m.name.includes('thinking')) ||
       models.find((m) => m.name.includes('gemini')) ||
       models[0];
