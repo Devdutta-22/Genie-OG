@@ -90,7 +90,6 @@ export function UploadTaskSection({ onPostTask, userName, userEmail, userCampus,
           status: 'OPEN',
           step: 1,
           paymentId: payment.paymentId,
-          otp: String(Math.floor(1000 + Math.random() * 9000)),
           lat: coords.lat,
           lng: coords.lng,
           createdAt: new Date().toISOString()

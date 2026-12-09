@@ -7,6 +7,7 @@ export function ChatSection({
   selectedGigId,
   onSelectGig,
   currentUserName,
+  posterOtps = {},
   onBack
 }) {
   const activeGig = gigs.find((g) => g.id === selectedGigId) || gigs[0] || null;
@@ -155,8 +156,8 @@ export function ChatSection({
               </span>
             </div>
           </div>
-          {activeGig.poster === currentUserName && (
-            <div className="chat-otp-pill">OTP: {activeGig.otp}</div>
+          {activeGig.poster === currentUserName && posterOtps[activeGig.id] && (
+            <div className="chat-otp-pill">OTP: {posterOtps[activeGig.id]}</div>
           )}
         </div>
 

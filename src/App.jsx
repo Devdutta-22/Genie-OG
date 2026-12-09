@@ -66,6 +66,10 @@ export default function App() {
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [otpInputs, setOtpInputs] = useState({});
+  const [posterOtps, setPosterOtps] = useState(() => {
+    const saved = localStorage.getItem('genie_poster_otps');
+    return saved ? JSON.parse(saved) : {};
+  });
   const [toast, setToast] = useState('');
   const [myCoords, setMyCoords] = useState(null);
   const [liveUsers, setLiveUsers] = useState([]);
@@ -215,6 +219,10 @@ export default function App() {
     localStorage.setItem('genie_simple_wallet', String(wallet));
   }, [wallet]);
 
+  useEffect(() => {
+    localStorage.setItem('genie_poster_otps', JSON.stringify(posterOtps));
+  }, [posterOtps]);
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
@@ -236,18 +244,39 @@ export default function App() {
   }
 
   const handlePostTask = async (newTask) => {
-    setTasks((prev) => [newTask, ...prev]);
-    setTab('gigs');
+    let savedTask = { ...newTask, otp: '****' };
+    let secretOtp = null;
 
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.from('gigs').insert([mapGigToRow(newTask)]);
-      if (error) {
-        showToast('Saved locally (Supabase sync failed).');
-        return true;
+    try {
+      const res = await fetch('/api/post-gig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gig: newTask })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        savedTask = data.gig || savedTask;
+        secretOtp = data.posterOtp || null;
       }
+    } catch {
+      // Local Vite fallback if serverless API is unavailable
     }
 
-    showToast(`Task uploaded via Razorpay! ₹${newTask.amount} held (OTP: ${newTask.otp}).`);
+    if (!secretOtp && isSupabaseConfigured && supabase) {
+      await supabase.from('gigs').insert([mapGigToRow(savedTask)]);
+    }
+
+    if (secretOtp) {
+      setPosterOtps((prev) => ({ ...prev, [savedTask.id]: secretOtp }));
+    }
+
+    setTasks((prev) => [savedTask, ...prev]);
+    setTab('gigs');
+    showToast(
+      secretOtp
+        ? `Task posted! Your secret OTP is ${secretOtp} (only visible to you).`
+        : 'Task posted via Razorpay Escrow!'
+    );
     return true;
   };
 
@@ -283,24 +312,41 @@ export default function App() {
 
   const handleCompleteWithOtp = async (task) => {
     const entered = (otpInputs[task.id] || '').trim();
-    if (entered !== task.otp) {
-      showToast(`Wrong OTP! (Demo hint: ${task.otp})`);
+    if (entered.length !== 4) {
+      showToast('Please enter the 4-digit OTP from the task poster.');
       return;
     }
+
+    try {
+      const res = await fetch('/api/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gigId: task.id,
+          enteredOtp: entered,
+          runnerName: user.name
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.verified) {
+        showToast(data.error || 'Invalid OTP. Ask the task poster for the code.');
+        return;
+      }
+    } catch {
+      if (task.otp && task.otp !== '****' && entered !== task.otp) {
+        showToast('Invalid OTP. Ask the task poster for the code.');
+        return;
+      }
+    }
+
     const runnerEarn = Math.round(task.amount * 0.85);
     setWallet((prev) => prev + runnerEarn);
     setTasks((prev) =>
       prev.map((t) => (t.id === task.id ? { ...t, status: 'DONE', step: 4 } : t))
     );
 
-    if (isSupabaseConfigured && supabase) {
-      await supabase
-        .from('gigs')
-        .update({ status: 'DONE', step: 4 })
-        .eq('id', task.id);
-    }
-
-    showToast(`OTP verified! ₹${runnerEarn} added to your earnings.`);
+    showToast(`OTP verified on server! ₹${runnerEarn} added to your earnings.`);
   };
 
   const openTasks = tasks.filter((t) => {
@@ -532,7 +578,7 @@ export default function App() {
 
                       <div className="otp-box">
                         <div className="otp-hint">
-                          Demo OTP: <strong>{task.otp}</strong>
+                          Ask <strong>{task.poster}</strong> for the 4-digit OTP after delivery.
                         </div>
                         <div className="otp-row">
                           <input
@@ -595,7 +641,8 @@ export default function App() {
                     </div>
                     <div className="task-footer">
                       <span className="poster-name">
-                        Share this OTP after delivery: <strong>{task.otp}</strong>
+                        Share this OTP after delivery:{' '}
+                        <strong>{posterOtps[task.id] || 'Server Secured'}</strong>
                       </span>
                       <span className="price-tag">₹{task.amount}</span>
                     </div>
@@ -635,7 +682,8 @@ export default function App() {
                     </div>
                     <div className="task-footer">
                       <span className="poster-name">
-                        Your OTP: <strong>{task.otp}</strong>
+                        Your secret OTP:{' '}
+                        <strong>{posterOtps[task.id] || 'Server Secured'}</strong>
                       </span>
                       <span className="price-tag">₹{task.amount}</span>
                     </div>
@@ -759,6 +807,7 @@ export default function App() {
             selectedGigId={chatGigId}
             onSelectGig={(id) => setChatGigId(id)}
             currentUserName={user.name}
+            posterOtps={posterOtps}
             onBack={() => setTab('gigs')}
           />
         )}

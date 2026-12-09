@@ -105,6 +105,18 @@ create policy "Allow public update user_locations"
 
 alter publication supabase_realtime add table public.user_locations;
 
+-- Private Server-Only Table for Secret OTPs (NO anon/public access)
+create table if not exists public.gig_secrets (
+  gig_id text primary key,
+  poster text not null,
+  otp text not null,
+  created_at timestamptz not null default now()
+);
+
+revoke all on public.gig_secrets from anon, authenticated;
+grant select, insert, update, delete on public.gig_secrets to service_role;
+alter table public.gig_secrets enable row level security;
+
 -- Seed initial campus gigs
 insert into public.gigs (id, category, title, pickup, dropoff, time_limit, amount, poster, status, step, otp)
 values
