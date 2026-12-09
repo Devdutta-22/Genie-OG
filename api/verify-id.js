@@ -1,3 +1,32 @@
+const PREFERRED_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
+
+async function findActiveFlashModel(apiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
+    );
+    if (!res.ok) return PREFERRED_MODELS[0];
+    const data = await res.json();
+    const models = (data.models || []).filter((m) =>
+      (m.supportedGenerationMethods || []).includes('generateContent')
+    );
+
+    const flash =
+      models.find((m) => m.name.includes('flash') && !m.name.includes('thinking')) ||
+      models.find((m) => m.name.includes('gemini')) ||
+      models[0];
+
+    return flash ? flash.name.replace(/^models\//, '') : PREFERRED_MODELS[0];
+  } catch {
+    return PREFERRED_MODELS[0];
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -43,8 +72,10 @@ Rules:
 - Expected student info (for context, minor OCR differences or initials are okay): Name="${expectedName || ''}", Roll="${expectedRoll || ''}", Campus="${expectedCampus || ''}".
 - Keep "reason" short (1 sentence) explaining why it passed or failed.`;
 
+    const modelName = await findActiveFlashModel(apiKey);
+
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -69,7 +100,7 @@ Rules:
       const errText = await response.text();
       return res.status(502).json({
         isValidId: false,
-        reason: `Gemini API error (${response.status}): ${errText.slice(0, 120)}`
+        reason: `Gemini API error (${response.status}): ${errText.slice(0, 140)}`
       });
     }
 
@@ -79,6 +110,7 @@ Rules:
 
     return res.status(200).json({
       isValidId: Boolean(parsed.isValidId),
+      modelUsed: modelName,
       detectedName: parsed.detectedName || '',
       detectedRoll: parsed.detectedRoll || '',
       reason: parsed.reason || (parsed.isValidId ? 'Student ID verified.' : 'Could not verify ID card.')
