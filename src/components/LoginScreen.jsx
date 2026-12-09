@@ -9,6 +9,7 @@ export function LoginScreen({ onLogin }) {
   const [idCardPreview, setIdCardPreview] = useState('');
   const [idFileName, setIdFileName] = useState('');
   const [error, setError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
 
   const handleIdUpload = (e) => {
     const file = e.target.files?.[0];
@@ -34,7 +35,7 @@ export function LoginScreen({ onLogin }) {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !rollNumber.trim()) {
       setError('Please fill in your name, college email, and student ID number.');
@@ -45,6 +46,39 @@ export function LoginScreen({ onLogin }) {
       return;
     }
 
+    setError('');
+    setIsVerifying(true);
+
+    let verifiedByAi = false;
+    try {
+      const res = await fetch('/api/verify-id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageDataUrl: idCardPreview,
+          expectedName: name.trim(),
+          expectedRoll: rollNumber.trim(),
+          expectedCampus: campus
+        })
+      });
+
+      const data = await res.json().catch(() => ({ isValidId: true, skippedAi: true }));
+      if (res.ok && data.isValidId === false) {
+        setIsVerifying(false);
+        setError(data.reason || 'Uploaded image does not look like a valid Student ID card.');
+        return;
+      }
+      if (!res.ok && data.reason) {
+        setIsVerifying(false);
+        setError(data.reason);
+        return;
+      }
+      verifiedByAi = Boolean(data.isValidId && !data.skippedAi);
+    } catch {
+      // Allow local Vite dev fallback when /api/verify-id is unavailable
+    }
+
+    setIsVerifying(false);
     onLogin({
       name: name.trim(),
       email: email.trim(),
@@ -53,6 +87,7 @@ export function LoginScreen({ onLogin }) {
       idCardImage: idCardPreview,
       idFileName,
       verified: true,
+      verifiedByAi,
       joinedAt: new Date().toISOString()
     });
   };
@@ -198,8 +233,8 @@ export function LoginScreen({ onLogin }) {
 
             {error && <p className="error-text">{error}</p>}
 
-            <button type="submit" className="btn-primary full-width">
-              Verify ID &amp; Enter Genie
+            <button type="submit" className="btn-primary full-width" disabled={isVerifying}>
+              {isVerifying ? 'Verifying ID with Gemini AI...' : 'Verify ID & Enter Genie'}
             </button>
           </form>
         </div>
