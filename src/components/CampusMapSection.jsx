@@ -24,10 +24,29 @@ export function CampusMapSection({
   const initialHub =
     CAMPUS_HUBS.find((h) => h.name === userCampus) || CAMPUS_HUBS[0];
   const [selectedHub, setSelectedHub] = useState(initialHub);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const mapBoxRef = useRef(null);
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
+
+  // Recalculate Leaflet tile layout when entering/exiting fullscreen
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      mapRef.current?.invalidateSize();
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [isFullscreen]);
+
+  // Allow Escape key to exit fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreen]);
 
   const mapGigs = gigs.filter((g) => g.status === 'OPEN' || g.status === 'ACTIVE');
   const acceptorsNearMe = liveUsers.filter((u) => u.name !== currentUserName);
@@ -184,13 +203,41 @@ export function CampusMapSection({
             </button>
           ))}
         </div>
-        <button type="button" className="btn-lime-sm" onClick={handleFocusMe}>
-          Locate Me
-        </button>
+        <div className="map-action-btns">
+          <button type="button" className="btn-lime-sm" onClick={handleFocusMe}>
+            Locate Me
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => setIsFullscreen(true)}
+          >
+            Full Screen ⛶
+          </button>
+        </div>
       </div>
 
-      {/* Interactive Leaflet Map Card */}
-      <div className="map-card">
+      {/* Interactive Leaflet Map Card (Normal or Full Screen) */}
+      <div className={`map-card ${isFullscreen ? 'map-card-fullscreen' : ''}`}>
+        {isFullscreen && (
+          <div className="map-fullscreen-bar">
+            <span className="status-pill">
+              {totalUsersOnMap} ON MAP · {mapGigs.length} REQUESTERS · {acceptorsNearMe.length} ACCEPTORS
+            </span>
+            <div className="map-action-btns">
+              <button type="button" className="btn-lime-sm" onClick={handleFocusMe}>
+                Locate Me
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setIsFullscreen(false)}
+              >
+                Exit Full Screen ✕
+              </button>
+            </div>
+          </div>
+        )}
         <div ref={mapBoxRef} className="leaflet-map-box" />
       </div>
 
